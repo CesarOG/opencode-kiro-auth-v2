@@ -1,0 +1,18 @@
+{
+  "name": "opencode-kiro-auth-v2",
+  "version": "0.20.7",
+  "description": "Kiro CLI model provider for OpenCode V2",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "main": "./server.js",
+  "exports": {
+    ".": "./server.js",
+    "./server": "./server.js"
+  },
+  "repository": "https://github.com/CesarOG/opencode-kiro-auth-v2",
+  "dependencies": {
+    "@hono/node-server": "1",
+    "@opencode/plugin": "2.4.3",
+    "zod": "^3.24.0"
+  }
+}
