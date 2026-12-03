@@ -59,6 +59,16 @@ export class IdcAuthMethod {
   ) {}
 
   async authorize(inputs?: Record<string, string>): Promise<AuthOuathResult> {
+    const flow = await this.authorizeDevice(inputs)
+    openBrowser(flow.url)
+    return {
+      ...flow,
+      method: 'auto',
+      callback: async () => ({ type: 'success', key: (await flow.callback()).access })
+    }
+  }
+
+  async authorizeDevice(inputs?: Record<string, string>) {
     const configuredServiceRegion: KiroRegion = this.config.default_region
     const invokedWithoutPrompts = !inputs || Object.keys(inputs).length === 0
 
@@ -84,13 +94,12 @@ export class IdcAuthMethod {
       : auth.verificationUriComplete || auth.verificationUrl
 
     // Open the *AWS* verification page directly (no local web server).
-    openBrowser(verificationUrl)
 
     return {
       url: verificationUrl,
       instructions: `Open the verification URL and complete sign-in.\nCode: ${auth.userCode}`,
       method: 'auto',
-      callback: async (): Promise<{ type: 'success'; key: string } | { type: 'failed' }> => {
+      callback: async () => {
         try {
           // Step 2: poll until token is issued (standard device-code flow)
           const token = await pollKiroIDCToken(
@@ -203,7 +212,11 @@ export class IdcAuthMethod {
             }
           }
 
-          return { type: 'success', key: token.accessToken }
+          return {
+            access: token.accessToken,
+            refresh: token.refreshToken,
+            expires: token.expiresAt
+          }
         } catch (e: any) {
           const err = e instanceof Error ? e : new Error(String(e))
           logger.error('IDC auth callback failed', err)

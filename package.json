@@ -1,9 +1,16 @@
 {
-  "name": "@sunerpy/opencode-kiro-auth",
+  "name": "opencode-kiro-auth-v2",
+  "private": true,
   "version": "0.20.7",
-  "description": "OpenCode plugin for AWS Kiro (CodeWhisperer) providing access to Claude models",
+  "description": "Kiro CLI model provider for OpenCode V2",
   "type": "module",
   "main": "dist/index.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc -p tsconfig.build.json && node scripts/fix-esm-imports.mjs",
@@ -25,20 +32,11 @@
   ],
   "author": "tickernelz",
   "license": "GPL-3.0-or-later",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/sunerpy/opencode-kiro-auth.git"
-  },
-  "bugs": {
-    "url": "https://github.com/sunerpy/opencode-kiro-auth/issues"
-  },
-  "homepage": "https://github.com/sunerpy/opencode-kiro-auth#readme",
-  "publishConfig": {
-    "access": "public"
-  },
   "dependencies": {
     "@aws/codewhisperer-streaming-client": "^1.0.34",
+    "@hono/node-server": "1",
     "@opencode-ai/plugin": "^1.15.11",
+    "@opencode/plugin": "2.4.3",
     "libsql": "^0.5.29",
     "proper-lockfile": "^4.1.2",
     "zod": "^3.24.0"

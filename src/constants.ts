@@ -1,5 +1,6 @@
 import { RegionSchema } from './plugin/config/schema'
 import type { KiroRegion } from './plugin/types'
+import { recentModels } from './recent-models.js'
 
 const VALID_REGIONS: readonly KiroRegion[] = RegionSchema.options
 
@@ -81,6 +82,7 @@ export const MODEL_MAPPING: Record<string, string> = {
   'claude-opus-5': 'claude-opus-5',
   'claude-opus-5-thinking': 'claude-opus-5',
   // Auto
+  ...Object.fromEntries(recentModels.map(({ id, wire }) => [id, wire ?? id])),
   auto: 'auto',
   // Open weight models
   'deepseek-3.2': 'deepseek-3.2',
@@ -116,6 +118,7 @@ export function isLongContextModel(model: string): boolean {
 export const DEFAULT_MODEL_CONTEXT_LIMIT = 200000
 
 export const MODEL_CONTEXT_LIMITS: Record<string, number> = {
+  ...Object.fromEntries(recentModels.map(({ id, context }) => [id, context])),
   auto: 200000,
   'claude-haiku-4-5': 200000,
   'claude-sonnet-4': 200000,

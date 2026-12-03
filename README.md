@@ -1,4 +1,38 @@
-# opencode-kiro-auth
+# Kiro CLI provider for OpenCode V2
+
+Use your own authenticated [Kiro CLI](https://kiro.dev/cli/) session to run Kiro
+models in OpenCode. This community fork of
+[`sunerpy/opencode-kiro-auth`](https://github.com/sunerpy/opencode-kiro-auth)
+is licensed under GPL-3.0-or-later and is not affiliated with AWS or Kiro.
+
+### Install from this repository
+
+1. Clone **this repository** using its GitHub **Code** URL. Install Bun,
+   OpenCode and Kiro CLI (tested with OpenCode 2.4.3 and Kiro CLI 3.8.1).
+2. From the clone, run `bun install --frozen-lockfile` and `bun run build`.
+3. Run `kiro-cli login`, then `kiro-cli whoami`. Make sure the OpenCode server
+   can find `kiro-cli` on its `PATH`.
+4. Add the absolute directory of the clone to your `opencode.jsonc`, keeping
+   your other plugins. Replace any previous entry for `@sunerpy/opencode-kiro-auth`.
+
+   ```jsonc
+   {
+     "plugins": [{ "package": "/absolute/path/to/opencode-kiro-auth-v2" }]
+   }
+   ```
+
+5. Run `/reload` in OpenCode, then `opencode models`. To check generation:
+
+   ```sh
+   opencode run --model kiro-auth/claude-opus-5-5 "Reply OK"
+   ```
+
+The V2 adapter streams text and delegates tool execution to OpenCode. Model
+availability depends on your Kiro account. V2 uses CLI login rather than V1
+account rotation and does not accept multimedia attachments.
+
+<details>
+<summary>Legacy upstream documentation (V1 only; the npm badges and instructions below refer to the original project)</summary>
 
 [简体中文](docs/readme/README.zh.md) · English
 
@@ -382,3 +416,28 @@ Feel free to open a PR to optimize this plugin further.
 ## License
 
 GPL-3.0-or-later, see [LICENSE](LICENSE)
+</details>
+
+## Usar este clon con OpenCode 2.4.3
+
+En el clon, ejecuta `bun install --frozen-lockfile` y `bun run build`. En el
+`opencode.jsonc` donde habilitas el plugin, reemplaza la referencia npm de Kiro
+por el directorio absoluto del clon, conservando los demás plugins:
+
+```jsonc
+{
+  "plugins": [{ "package": "/ruta/absoluta/opencode-kiro-auth-v2" }]
+}
+```
+
+Usa `/reload` y comprueba que `opencode models` muestre `kiro-auth/auto`.
+El servidor debe encontrar `kiro-cli` en su `PATH`. V2 usa la sesión del CLI
+oficial (probado con 3.8.1); si `kiro-cli whoami` no reconoce tu cuenta,
+ejecuta `kiro-cli login`. Cada turno envía el historial por stdin y transmite
+la respuesta de texto. OpenCode ejecuta las herramientas con sus permisos;
+el agente del CLI no tiene herramientas propias. Esta ruta no admite adjuntos
+multimedia ni rotación de cuentas del plugin V1. Para verificar:
+
+```sh
+opencode run --model kiro-auth/auto "Responde OK"
+```

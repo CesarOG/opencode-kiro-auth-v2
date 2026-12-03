@@ -1,8 +1,7 @@
 name: Release
 
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 # Per-job permissions:
 #   - release-please needs `contents: write` (create tags/releases) and
