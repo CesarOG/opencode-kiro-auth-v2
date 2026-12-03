@@ -5,7 +5,19 @@ models in OpenCode. This community fork of
 [`sunerpy/opencode-kiro-auth`](https://github.com/sunerpy/opencode-kiro-auth)
 is licensed under GPL-3.0-or-later and is not affiliated with AWS or Kiro.
 
-### Install from this repository
+### Quick install / Instalación rápida
+
+```sh
+opencode plugin add 'github:CesarOG/opencode-kiro-auth-v2#install'
+```
+
+This registers the prebuilt plugin globally. No clone, Bun build, or manual
+JSON edit is needed for a new installation. If you previously configured a
+local checkout of this plugin, remove its old entry to avoid loading it twice.
+Kiro CLI must be on the OpenCode server's `PATH`; run `kiro-cli login` if you
+haven't signed in yet. Run `opencode models` to see the `kiro-auth/` models.
+
+### Install from source (development)
 
 1. Clone **this repository** using its GitHub **Code** URL. Install Bun,
    OpenCode and Kiro CLI (tested with OpenCode 2.4.3 and Kiro CLI 3.8.1).
