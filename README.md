@@ -1,455 +1,56 @@
-# Kiro CLI provider for OpenCode V2
+# Kiro for OpenCode V2
 
-Use your own authenticated [Kiro CLI](https://kiro.dev/cli/) session to run Kiro
-models in OpenCode. This community fork of
-[`sunerpy/opencode-kiro-auth`](https://github.com/sunerpy/opencode-kiro-auth)
-is licensed under GPL-3.0-or-later and is not affiliated with AWS or Kiro.
+**Use the models in your Kiro account without leaving OpenCode.** Sign in with the official Kiro CLI, pick a `kiro-auth/` model in OpenCode, and keep working with your usual tools and permission prompts. Responses stream into the conversation as they arrive.
 
-### Quick install / Instalación rápida
+[Quick start](#quick-start) · [How it works](#how-it-works) · [Source code](https://github.com/CesarOG/opencode-kiro-auth-v2/tree/main/src) · [Report an issue](https://github.com/CesarOG/opencode-kiro-auth-v2/issues)
+
+## Quick start
+
+You'll need OpenCode V2 and the [official Kiro CLI](https://kiro.dev/cli/) installed on the machine running the OpenCode server. If you already use Kiro CLI, `kiro-cli whoami` should recognize your account. Otherwise, run `kiro-cli login` first.
+
+**Install the plugin with one command:**
 
 ```sh
 opencode plugin add 'github:CesarOG/opencode-kiro-auth-v2#install'
 ```
 
-This registers the prebuilt plugin globally. No clone, Bun build, or manual
-JSON edit is needed for a new installation. If you previously configured a
-local checkout of this plugin, remove its old entry to avoid loading it twice.
-Kiro CLI must be on the OpenCode server's `PATH`; run `kiro-cli login` if you
-haven't signed in yet. Run `opencode models` to see the `kiro-auth/` models.
+The `install` branch contains the prebuilt plugin. OpenCode downloads it and registers it globally; you don't need to clone the repo, install Bun, or edit JSON. If you're switching from the upstream plugin or a local checkout, remove its old configuration entry so only one provider registers as `kiro-auth`.
 
-### Install from source (development)
-
-1. Clone **this repository** using its GitHub **Code** URL. Install Bun,
-   OpenCode and Kiro CLI (tested with OpenCode 2.4.3 and Kiro CLI 3.8.1).
-2. From the clone, run `bun install --frozen-lockfile` and `bun run build`.
-3. Run `kiro-cli login`, then `kiro-cli whoami`. Make sure the OpenCode server
-   can find `kiro-cli` on its `PATH`.
-4. Add the absolute directory of the clone to your `opencode.jsonc`, keeping
-   your other plugins. Replace any previous entry for `@sunerpy/opencode-kiro-auth`.
-
-   ```jsonc
-   {
-     "plugins": [{ "package": "/absolute/path/to/opencode-kiro-auth-v2" }]
-   }
-   ```
-
-5. Run `/reload` in OpenCode, then `opencode models`. To check generation:
-
-   ```sh
-   opencode run --model kiro-auth/claude-opus-5-5 "Reply OK"
-   ```
-
-The V2 adapter streams text and delegates tool execution to OpenCode. Model
-availability depends on your Kiro account. V2 uses CLI login rather than V1
-account rotation and does not accept multimedia attachments.
-
-<details>
-<summary>Legacy upstream documentation (V1 only; the npm badges and instructions below refer to the original project)</summary>
-
-[简体中文](docs/readme/README.zh.md) · English
-
-[![npm version](https://img.shields.io/npm/v/@sunerpy/opencode-kiro-auth)](https://www.npmjs.com/package/@sunerpy/opencode-kiro-auth)
-[![npm downloads](https://img.shields.io/npm/dm/@sunerpy/opencode-kiro-auth)](https://www.npmjs.com/package/@sunerpy/opencode-kiro-auth)
-[![codecov](https://codecov.io/gh/sunerpy/opencode-kiro-auth/branch/main/graph/badge.svg)](https://codecov.io/gh/sunerpy/opencode-kiro-auth)
-[![license](https://img.shields.io/npm/l/@sunerpy/opencode-kiro-auth)](https://www.npmjs.com/package/@sunerpy/opencode-kiro-auth)
-
-> OpenCode plugin that lets OpenCode use AWS Kiro (CodeWhisperer) as a model
-> provider — Claude Sonnet, Opus, and Haiku, plus the other models Kiro proxies
-> (OpenAI GPT 5.6, DeepSeek, GLM, MiniMax, Qwen3) — with substantial trial
-> quotas.
-
-## Table of Contents
-
-- [Features](#features)
-- [Installation](#installation)
-- [Setup / Auth](#setup--auth)
-- [Configuration](#configuration)
-- [Multiple accounts & rotation](#multiple-accounts--rotation)
-- [Usage display](#usage-display)
-- [Models](#models)
-- [Troubleshooting](#troubleshooting)
-- [Migration](#migration)
-- [Local plugin development](#local-plugin-development)
-- [Development](#development)
-- [Storage](#storage)
-- [Acknowledgements](#acknowledgements)
-- [Upstream sync](#upstream-sync)
-- [Disclaimer](#disclaimer)
-- [License](#license)
-
-## Features
-
-- **Multiple auth methods**: AWS Builder ID (IDC), IAM Identity Center (custom
-  Start URL), and Kiro Desktop (CLI-based) authentication.
-- **Auto-sync Kiro CLI**: automatically imports and synchronizes active
-  sessions from your local `kiro-cli` SQLite database.
-- **Gradual context truncation**: intelligently prevents error 400 by reducing
-  context size dynamically during retries.
-- **Intelligent account rotation**: prioritizes multi-account usage based on
-  lowest available quota.
-- **High-performance storage**: efficient account and usage management using
-  native Bun SQLite.
-- **Native thinking mode**: full support for Claude reasoning capabilities via
-  virtual model mappings.
-- **Kiro effort mapping**: maps OpenCode thinking budgets to Kiro's native
-  effort levels automatically.
-- **Automated recovery**: exponential backoff for rate limits and automated
-  token refresh.
-
-## Installation
-
-Add the plugin to your `opencode.json` or `opencode.jsonc`:
-
-```json
-{
-  "plugin": ["@sunerpy/opencode-kiro-auth"]
-}
-```
-
-That alone registers the `kiro-auth` provider with a default model set. To
-customize which models are exposed (including thinking variants), see
-[Models](#models) and the full catalog in
-[docs/MODELS.md](docs/MODELS.md).
-
-## Setup / Auth
-
-1. **Authentication via Kiro CLI (recommended)**:
-   - Log in directly in your terminal with `kiro-cli login`.
-   - The plugin automatically bootstraps a minimal `kiro-auth` placeholder in
-     OpenCode's `auth.json` when it detects the Kiro CLI database, then
-     imports and synchronizes your active session on startup.
-   - For AWS IAM Identity Center (SSO/IDC), the plugin imports both the token
-     and device registration (OIDC client credentials) from the `kiro-cli`
-     database.
-2. **Direct authentication**:
-   - Run `opencode auth login`.
-   - Select `Other`, type `kiro-auth`, and press enter.
-   - You'll be prompted for your **IAM Identity Center Start URL** and
-     **region** (`sso_region`). Leave it blank for **AWS Builder ID**, or
-     enter your company's Start URL (e.g.
-     `https://your-company.awsapps.com/start`) for **IAM Identity Center
-     (SSO)**.
-   - Note: the TUI `/connect` flow does **not** currently run plugin OAuth
-     prompts (Start URL / region), so Identity Center logins may fall back to
-     Builder ID unless you use `opencode auth login` (or preconfigure
-     defaults in `~/.config/opencode/kiro-auth-plugin/kiro.json`).
-   - For **IAM Identity Center**, you may also need a **profile ARN**
-     (`profileArn`) — auto-detected from `kiro-cli profile` if available, or
-     set `idc_profile_arn` manually.
-   - A browser window opens directly to AWS's verification URL (no local auth
-     server). If it doesn't, copy/paste the URL and enter the code OpenCode
-     prints.
-3. Configuration is automatically managed at `~/.config/opencode/kiro.db`.
-
-## Configuration
-
-Plugin-wide behavior (auth sync, account selection, retry limits, effort
-mapping) lives in `~/.config/opencode/kiro-auth-plugin/kiro.json`. See
-[docs/CONFIGURATION.md](docs/CONFIGURATION.md) for the full example and every
-option.
-
-New default keys are backfilled into an existing `kiro.json` automatically when
-the plugin loads (additive only — your existing values are never changed). For
-multi-account or long-idle setups, enable
-[token keep-alive](docs/CONFIGURATION.md#token-keep-alive)
-(`token_keepalive_enabled: true`) to keep idle accounts' tokens fresh while
-OpenCode is running.
-
-The SDK transport uses fresh HTTP sockets by default
-(`"sdk_http_keep_alive": false`) to reduce Bun stale-connection
-`ECONNRESET` failures without serializing requests or delaying live tokens.
-Each request pays one additional TCP/TLS handshake, while active streams and
-multiple OpenCode processes remain concurrent. For workloads that prefer task
-continuity over live output even after a mid-stream failure,
-`"stream_buffer_until_complete": true` remains available. See
-[stream recovery configuration](docs/CONFIGURATION.md#options) for the
-different latency and quota tradeoffs.
-
-OpenCode compaction summaries are buffered atomically by default
-(`"compaction_buffer_until_complete": true`): a failed summary attempt is
-discarded before OpenCode can persist a partial summary, while ordinary chat
-requests still stream live. Recovery attempts on the same account also reuse
-one transformed Kiro request and `conversationId`. Reusing that wire identity
-after an account switch remains experimental and disabled by default via
-`stream_recovery_reuse_conversation_id_across_accounts`.
-
-Paid-overage protection is on by default; see
-[Overage protection](docs/CONFIGURATION.md#overage-protection) before disabling
-`stop_on_overage`.
-
-Running multiple OpenCode processes at once? `distribute_across_processes`
-(default `true`) and `per_request_spread` (default `false`) control how load
-spreads across accounts — see
-[Account distribution across processes](docs/CONFIGURATION.md#account-distribution-across-processes).
-
-Detailed API request logging is off by default. Logs now rotate into compact
-NDJSON segments, gzip in the background, and are bounded to 7 days / 512 MiB by
-default. See
-[log retention and compression](docs/CONFIGURATION.md#log-retention-and-compression).
-
-## Multiple accounts & rotation
-
-You can register more than one Kiro account and let the plugin spread
-requests across them for combined quota and automatic failover.
-
-**Adding accounts**, two ways:
-
-1. Run `opencode auth login`, select `kiro-auth`, and complete a Builder ID
-   or IAM Identity Center login. Run this once per account — each distinct
-   AWS identity is stored separately in `kiro.db`. Re-running login for the
-   same identity updates it in place; logging in with a different identity
-   adds a new account.
-2. Auto-sync from Kiro CLI: with `auto_sync_kiro_cli: true` (opt-in, default
-   `false`), the plugin imports credentials from your local `kiro-cli`
-   database. Note `kiro-cli` stores only one token per auth method, so it
-   cannot represent multiple accounts — manual `opencode auth login` per
-   account (option 1) is the supported multi-account path.
-
-**Rotation strategy** — set `account_selection_strategy` in
-`~/.config/opencode/kiro-auth-plugin/kiro.json`:
-
-| Strategy       | Behavior                                                               | Default |
-| -------------- | ---------------------------------------------------------------------- | ------- |
-| `lowest-usage` | Each request picks the healthy account with the lowest used quota      | ✅      |
-| `round-robin`  | Cycles through accounts in order                                       |         |
-| `sticky`       | Always uses the first account; switches only when it becomes unhealthy |         |
-
-**Automatic failover** requires no configuration: a rate-limited or 403
-account is marked unhealthy and the next healthy account takes over. If every
-account is rate-limited, the plugin waits out the minimum reset time and
-retries. A circuit breaker trips after 10 consecutive selection failures to
-avoid a hot loop.
-
-**Removing an account**: run `opencode auth login`, select `kiro-auth`,
-choose "Remove a Kiro account (N stored)", then pick the account from the
-dropdown (or cancel).
-
-> **Note:** removal is persistent. Once you remove an account it stays
-> removed across restarts and Kiro CLI auto-sync — it won't come back on its
-> own. To re-add it, just log in with that account again via
-> `opencode auth login`. See
-> [Removing accounts & the removal tombstone](docs/CONFIGURATION.md#removing-accounts--the-removal-tombstone)
-> for how this works.
-
-Full config key reference: [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
-
-## Usage display
-
-The plugin reads real quota from Kiro's usage API (`usedCount`/`limitCount`
-per account, e.g. `929/10000`) and surfaces it in three places:
-
-1. **Auth menu label** — running `opencode auth login` and selecting
-   `kiro-auth` shows `[current: <email> <used>/<limit> (<pct>%)]` on the
-   first login method; with multiple accounts they're joined with `·`,
-   capped at 3 with a `+N more` suffix.
-2. **Startup toast** — once per plugin init, a toast shows
-   `Kiro usage (<email>): <used>/<limit> (<pct>%)` a few seconds after
-   OpenCode starts, turning yellow (`warning`) at ≥90% usage.
-3. **Runtime warning** — a warning toast fires whenever a selected account
-   is at ≥90% usage.
-
-There is **no persistent usage widget** in the TUI status bar — usage only
-shows up via the label and toasts above. To check usage at any time, either
-restart OpenCode (triggers the startup toast) or query `kiro.db` directly:
-
-```bash
-python3 -c "import sqlite3;r=sqlite3.connect('$HOME/.config/opencode/kiro.db').execute('SELECT email,used_count,limit_count FROM accounts').fetchall();[print(f'{e}: {u}/{l} (left {l-u})') for e,u,l in r]"
-```
-
-## Models
-
-The default install exposes Claude Sonnet/Opus/Haiku plus the open-weight
-models Kiro proxies. To pin an exact model list or configure thinking-budget
-variants, paste the full catalog from [docs/MODELS.md](docs/MODELS.md) into
-your `provider.kiro-auth.models` block.
-
-Thinking budgets map to Kiro's native `effort` field automatically:
-
-| OpenCode budget | Kiro effort |
-| --------------- | ----------- |
-| `<= 10000`      | `low`       |
-| `<= 20000`      | `medium`    |
-| `<= 28000`      | `high`      |
-| `> 28000`       | `max`       |
-
-Details and the full JSON example: [docs/MODELS.md](docs/MODELS.md).
-
-> **Note:** OpenCode's per-agent thinking level (`--variant` / an agent's
-> `variant` in `oh-my-openagent.json`) isn't honored per agent by this
-> plugin — OpenCode consumes it upstream. Use the global `effort` key in
-> `kiro.json` instead. See
-> [Reasoning effort](docs/CONFIGURATION.md#reasoning-effort) for details.
-
-> **Note:** Reasoning-capable Kiro models (Claude Opus 4.x and other
-> reasoning-capable models) stream their chain-of-thought as a separate
-> event, which the plugin surfaces as OpenCode's own reasoning block — shown
-> as "Thought: `<duration>`" above the final reply. No config needed. See
-> [Reasoning display](docs/CONFIGURATION.md#reasoning-display) for details.
-
-> **Note:** Per-request thinking level via model variants — pick
-> `kiro-auth/claude-opus-5-xhigh` (or similar) straight from the model
-> list to pin an explicit Kiro effort level for that model, no `kiro.json`
-> edit needed. Base models like `claude-opus-5` remain available and keep
-> using the global `effort` setting. See [docs/VARIANTS.md](docs/VARIANTS.md)
-> for the full variant list and why they exist.
-
-## Troubleshooting
-
-Common issues — 403/AccessDeniedException with IAM Identity Center, "No
-accounts", `/connect` vs `opencode auth login`, and Kiro CLI OAuth users whose
-sync doesn't start — are covered in
-[docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
-
-`Kiro upstream event stream failed unexpectedly` means an HTTP 200 event stream
-failed during iteration and the bounded recovery policy was exhausted or could
-not safely continue. It is distinct from the benign
-`Kiro stream ended without completion metadata` warning. Compaction summaries
-are already atomic by default; for ordinary requests, enable
-`stream_buffer_until_complete` when task continuity is more important than
-seeing tokens arrive live.
-
-Assistant prose is never interpreted as a recovery control signal. A non-empty
-clean EOF completes normally regardless of whether the response describes a next
-step. With `stream_recovery_mode` set to `reasoning_restart` or `exact_replay`, the
-plugin may spend one additional same-account SDK send only for a fully empty clean
-EOF with no tool output or tool intent. Iterator failures and unclosed tool intent
-continue through the configured recovery tier; every additional SDK send consumes
-quota.
-
-## Migration
-
-If you're upgrading from a version that used the provider id `kiro` instead of
-`kiro-auth`:
-
-- A stale `kiro` key in OpenCode's `auth.json` will be claimed by OpenCode's
-  **built-in** `kiro` provider (models.dev provider #91), not this plugin.
-  Remove or ignore that key — this plugin now bootstraps and uses `kiro-auth`.
-- Any config or session string of the form `kiro/<model>` must become
-  `kiro-auth/<model>` (e.g. `kiro/claude-sonnet-4-5` →
-  `kiro-auth/claude-sonnet-4-5`).
-
-## Local plugin development
-
-Point OpenCode directly at your local repo path in `opencode.json` or
-`opencode.jsonc`:
-
-```json
-{
-  "plugin": ["/path/to/opencode-kiro-auth"]
-}
-```
-
-Then build and restart OpenCode to pick up changes: `bun run build`.
-
-## Development
-
-This project uses Bun — it is the only supported package manager for
-development. There is no `package-lock.json`; `bun.lock` is the single
-lockfile, and both CI and the release workflow install with `bun install`
-(`npm` is used only to publish the built package). Don't run `npm install` or
-`npm ci` here.
-
-The [Makefile](Makefile) is the single source of truth for local checks and
-mirrors CI:
-
-```bash
-make install    # bun install
-make ci         # typecheck + fmt-check + test (what CI runs)
-make build      # tsc + fix-esm-imports -> dist/
-```
-
-Agent contributors: see [AGENTS.md](AGENTS.md) for the codebase architecture
-map, invariants that must not break, and the CodeGraph-assisted workflow.
-
-### Releasing
-
-Releases are automated with
-[release-please](https://github.com/googleapis/release-please):
-
-- Use [Conventional Commits](https://www.conventionalcommits.org/) for commit
-  messages and pull request titles (`feat:`, `fix:`, `chore:`, …) — these drive
-  the next version bump automatically.
-- release-please opens and maintains a release pull request on `main`.
-  **Merging that PR** cuts the git tag + GitHub Release and triggers the
-  workflow that runs typecheck/test/build and then publishes to npm.
-- Contributors never hand-edit the version in `package.json` or the files under
-  [`changelog/`](changelog/) — release-please maintains both.
-
-## Storage
-
-**Linux/macOS:**
-
-- SQLite database: `~/.config/opencode/kiro.db`
-- Plugin config: `~/.config/opencode/kiro-auth-plugin/kiro.json`
-- Logs: `~/.config/opencode/kiro-auth-plugin/logs/`
-- Refresh and keep-alive locks: `~/.config/opencode/kiro-auth-plugin/`
-
-**Windows:**
-
-- SQLite database: `%APPDATA%\opencode\kiro.db`
-- Plugin config: `%APPDATA%\opencode\kiro-auth-plugin\kiro.json`
-- Logs: `%APPDATA%\opencode\kiro-auth-plugin\logs\`
-- Refresh and keep-alive locks: `%APPDATA%\opencode\kiro-auth-plugin\`
-
-Existing config, logs, and stale flat lock files are migrated automatically on
-first startup; no action is needed. The SQLite database deliberately remains at
-the flat `opencode/kiro.db` path because moving a live database during an upgrade
-is unsafe. Logs are automatically rotated, gzip-compressed, and pruned according
-to the retention settings in `kiro.json`.
-
-## Acknowledgements
-
-Special thanks to [AIClient-2-API](https://github.com/justlovemaki/AIClient-2-API)
-for providing the foundational Kiro authentication logic and request patterns.
-
-## Upstream sync
-
-This package is a fork of
-[tickernelz/opencode-kiro-auth](https://github.com/tickernelz/opencode-kiro-auth).
-Upstream fixes and improvements are tracked via the `upstream` git remote
-(`https://github.com/tickernelz/opencode-kiro-auth.git`) and cherry-picked into
-this fork as needed.
-
-Note: [AIClient-2-API](https://github.com/justlovemaki/AIClient-2-API) (credited
-above) is licensed under **GPLv3**, a strong copyleft license. Because this
-project's Kiro authentication logic and request patterns are derived from it,
-this project is now licensed under **GPLv3** as well, to comply with
-AIClient-2-API's copyleft requirements.
-
-## Disclaimer
-
-This plugin is provided strictly for learning and educational purposes.
-It is an independent implementation and is not affiliated with, endorsed by,
-or supported by Amazon Web Services (AWS) or Anthropic.
-Use of this plugin is at your own risk.
-
-Feel free to open a PR to optimize this plugin further.
-
-## License
-
-GPL-3.0-or-later, see [LICENSE](LICENSE)
-</details>
-
-## Usar este clon con OpenCode 2.4.3
-
-En el clon, ejecuta `bun install --frozen-lockfile` y `bun run build`. En el
-`opencode.jsonc` donde habilitas el plugin, reemplaza la referencia npm de Kiro
-por el directorio absoluto del clon, conservando los demás plugins:
-
-```jsonc
-{
-  "plugins": [{ "package": "/ruta/absoluta/opencode-kiro-auth-v2" }]
-}
-```
-
-Usa `/reload` y comprueba que `opencode models` muestre `kiro-auth/auto`.
-El servidor debe encontrar `kiro-cli` en su `PATH`. V2 usa la sesión del CLI
-oficial (probado con 3.8.1); si `kiro-cli whoami` no reconoce tu cuenta,
-ejecuta `kiro-cli login`. Cada turno envía el historial por stdin y transmite
-la respuesta de texto. OpenCode ejecuta las herramientas con sus permisos;
-el agente del CLI no tiene herramientas propias. Esta ruta no admite adjuntos
-multimedia ni rotación de cuentas del plugin V1. Para verificar:
+**Try it on a real file.** From a project that has a `README.md`, run:
 
 ```sh
-opencode run --model kiro-auth/auto "Responde OK"
+opencode run --model kiro-auth/claude-opus-5-5 "Read README.md and summarize this project in one sentence."
 ```
+
+OpenCode should show a file read followed by the model's answer. To find other model IDs, run `opencode models` and look for `kiro-auth/`. The catalog includes Claude Opus, Sonnet and Haiku, alongside other models offered through Kiro. Listing a model does not grant access to it: availability and usage charges follow your Kiro account and plan.
+
+## How it works
+
+- **Sign-in stays with Kiro CLI.** The V2 plugin launches `kiro-cli` using your existing login. You don't paste a Kiro token or API key into the plugin. The OpenCode server must be able to find `kiro-cli` on its `PATH`.
+- **OpenCode executes the tools.** The CLI runs in a temporary workspace with its own tools disabled. When the model asks to read a file or run a command, the plugin returns that request to OpenCode, where your configured permissions apply.
+- **Know where the data goes.** The bridge listens on loopback and authenticates requests with a per-instance secret. It passes the chat history, including tool results, to the CLI over standard input. Kiro processes the model request; inference is not local.
+
+You can inspect both the [provider entry point](https://github.com/CesarOG/opencode-kiro-auth-v2/blob/main/src/server-v2.ts) and the [CLI transport](https://github.com/CesarOG/opencode-kiro-auth-v2/blob/main/src/cli-transport.ts), or review the [exact bundle OpenCode installs](https://github.com/CesarOG/opencode-kiro-auth-v2/blob/install/server.js).
+
+## What has been verified
+
+| Check | Result |
+| --- | --- |
+| Clean installation | The public GitHub install command registered the provider and exposed `kiro-auth/claude-opus-5-5` on OpenCode 2.4.4. |
+| End-to-end generation | Claude Opus 5.5 returned a response through OpenCode using Kiro CLI 3.8.1. |
+| Tool execution | OpenCode read a temporary file and the model returned its exact contents. |
+| Cancellation | In a transport test, cancelling the response terminated the CLI child process. |
+
+The V2 transport supports **text conversations and tool calls**. It does not support image or PDF attachments, rotate between Kiro accounts, or verify every catalog model against your subscription.
+
+## Troubleshooting and removal
+
+- **No `kiro-auth/` models?** Run `opencode plugin list`, then `/reload` in an open session and check `opencode models` again.
+- **Models appear, but a request fails?** Run `kiro-cli whoami` under the same OS user as the OpenCode server. For the example above, try `kiro-cli chat --model claude-opus-5.5` directly. Note the CLI's dotted model ID versus OpenCode's `kiro-auth/claude-opus-5-5`.
+- **Want to uninstall?** Run `opencode plugin remove 'github:CesarOG/opencode-kiro-auth-v2#install'`.
+
+If the same model works in Kiro CLI but fails in OpenCode, [open an issue](https://github.com/CesarOG/opencode-kiro-auth-v2/issues/new) with both version numbers, the model ID and the error message. Leave out tokens and private chat or project content.
+
+## Project and license
+
+This is an independent community fork of [`sunerpy/opencode-kiro-auth`](https://github.com/sunerpy/opencode-kiro-auth), distributed under [GPL-3.0-or-later](https://github.com/CesarOG/opencode-kiro-auth-v2/blob/main/LICENSE). It is not affiliated with or endorsed by AWS, Kiro, or OpenCode.
