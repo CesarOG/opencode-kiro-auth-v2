@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import pluginModule from '../index.js'
+import serverPlugin from '../server-entry.js'
 
 // Provider-id collision regression.
 //
@@ -39,14 +40,8 @@ describe('provider-id collision regression', () => {
     expect(source).not.toContain('KIRO_PROVIDER_ID = "kiro"')
   })
 
-  test('src/index.ts default export registers the kiro-auth provider id', () => {
-    const source = readSource('index.ts')
-
-    // The default export must register id: 'kiro-auth'.
-    expect(source).toContain("id: 'kiro-auth'")
-
-    // And must not register the bare collision id (either quote style).
-    expect(source).not.toContain("id: 'kiro'")
-    expect(source).not.toContain('id: "kiro"')
+  test('the V2 server entry registers kiro-auth without colliding with kiro', () => {
+    expect(serverPlugin.id).toBe('kiro-auth')
+    expect(serverPlugin.setup).toBeFunction()
   })
 })
