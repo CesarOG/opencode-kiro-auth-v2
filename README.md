@@ -14,7 +14,7 @@ You'll need OpenCode V2 and the [official Kiro CLI](https://kiro.dev/cli/) insta
 opencode plugin add 'github:CesarOG/opencode-kiro-auth-v2#install'
 ```
 
-The `install` branch contains the prebuilt plugin. OpenCode downloads it and registers it globally; you don't need to clone the repo, install Bun, or edit JSON. If you're switching from the upstream plugin or a local checkout, remove its old configuration entry so only one provider registers as `kiro-auth`.
+The `install` branch contains the prebuilt plugin. OpenCode downloads it and registers it globally; you don't need to clone the repo, install Bun, or edit JSON. If another installation already registers the `kiro-auth` provider, remove its configuration entry before enabling this one.
 
 **Try it on a real file.** From a project that has a `README.md`, run:
 
@@ -53,4 +53,6 @@ If the same model works in Kiro CLI but fails in OpenCode, [open an issue](https
 
 ## Project and license
 
-This is an independent community fork of [`sunerpy/opencode-kiro-auth`](https://github.com/sunerpy/opencode-kiro-auth), distributed under [GPL-3.0-or-later](https://github.com/CesarOG/opencode-kiro-auth-v2/blob/main/LICENSE). It is not affiliated with or endorsed by AWS, Kiro, or OpenCode.
+Kiro for OpenCode V2 is an independent community project licensed under [GPL-3.0-or-later](https://github.com/CesarOG/opencode-kiro-auth-v2/blob/main/LICENSE). It is not affiliated with or endorsed by AWS, Kiro, or OpenCode.
+
+**Acknowledgment:** [`sunerpy/opencode-kiro-auth`](https://github.com/sunerpy/opencode-kiro-auth) provided the starting point for this project.
